@@ -16,6 +16,7 @@ let state = {
   inquiryForm: defaults.inquiryForm,
   media: [],
   inquiries: [],
+  inquiryLoadError: false,
 };
 let eventsReady = false;
 
@@ -126,7 +127,11 @@ function collectionDefaults(collection) {
   return { id: "", title: "", type: "image", url: "", alt: "" };
 }
 
+let adminSession = null;
+
 async function loadAll() {
+  const session = adminSession;
+  if (!session) return;
   const [site, home, pages, about, inquiryForm, workSettings, workCategories, works, articles, services, extendedServices, partners, process, media, inquiries] = await Promise.all([
     api.getDoc("siteContent", "site", defaults.site),
     api.getDoc("siteContent", "home", defaults.home),
@@ -142,8 +147,12 @@ async function loadAll() {
     api.getCollection("partners", defaults.partners),
     api.getCollection("process", defaults.process),
     api.getCollection("media", []),
-    api.getCollection("inquiries", []),
+    api.getCollection("inquiries", []).catch((error) => {
+      console.warn("Unable to read inquiries:", error);
+      return null;
+    }),
   ]);
+  if (session !== adminSession) return;
   state.site = site;
   state.home = home;
   state.pages = pages;
@@ -158,7 +167,8 @@ async function loadAll() {
   state.partners = partners;
   state.process = process;
   state.media = media;
-  state.inquiries = inquiries;
+  state.inquiries = inquiries || [];
+  state.inquiryLoadError = inquiries === null;
   render();
 }
 
@@ -333,6 +343,10 @@ function renderCollection(collection, rows) {
 
 function renderInquiries() {
   const list = qs('[data-list="inquiries"]');
+  if (state.inquiryLoadError) {
+    list.innerHTML = '<p class="panel-note">無法載入詢價資料，請確認權限與網路後再試。</p>';
+    return;
+  }
   if (!state.inquiries.length) {
     list.innerHTML = `<p class="panel-note">目前尚無詢價資料。</p>`;
     return;
@@ -350,7 +364,7 @@ function renderInquiries() {
                 ${["未處理", "已聯絡", "已報價", "已成交", "未成交", "暫緩"].map((status) => `<option ${item.status === status ? "selected" : ""}>${status}</option>`).join("")}
               </select>
             </label>
-            <label>內部備註<textarea data-inquiry-note="${safe(item.id)}">${safe(item.internalNote)}</textarea></label>
+            <label>內部備註<textarea maxlength="10000" data-inquiry-note="${safe(item.id)}">${safe(item.internalNote)}</textarea></label>
           </div>
           <div class="actions">
             <button class="btn primary" type="button" data-save-inquiry="${safe(item.id)}">更新</button>
@@ -1779,6 +1793,10 @@ function setupEvents() {
 }
 
 function exportInquiries() {
+  if (!adminSession || state.inquiryLoadError) {
+    setStatus("請先載入詢價資料再匯出。");
+    return;
+  }
   const dynamicFields = state.inquiryForm.fields || defaults.inquiryForm.fields;
   const headers = dynamicFields.map((field) => field.id).concat(["status", "internalNote"]);
   const rows = [headers.join(",")].concat(
@@ -1822,17 +1840,47 @@ function setupAuth() {
 
   logout.addEventListener("click", () => window.firebase.auth().signOut());
 
+  let authChange = 0;
   window.firebase.auth().onAuthStateChanged(async (user) => {
-    document.body.classList.toggle("is-authenticated", Boolean(user));
-    adminLayout.classList.toggle("is-login", !user);
-    loginPanel.classList.toggle("hidden", Boolean(user));
-    tabs.classList.toggle("hidden", !user);
+    const revision = ++authChange;
+    adminSession = null;
+    state.inquiries = [];
+    state.inquiryLoadError = false;
+    qs('[data-list="inquiries"]').replaceChildren();
+    qs("[data-count-inquiries]").textContent = "0";
+    qs("[data-news-editor]").removeAttribute("src");
+
+    document.body.classList.remove("is-authenticated");
+    adminLayout.classList.add("is-login");
+    loginPanel.classList.remove("hidden");
+    tabs.classList.add("hidden");
     logout.classList.toggle("hidden", !user);
-    qsa("[data-panel]").forEach((panel) => panel.classList.toggle("hidden", !user || panel.dataset.panel !== "dashboard"));
-    if (!user) qs("[data-news-editor]").removeAttribute("src");
-    if (user) {
+    qsa("[data-panel]").forEach((panel) => panel.classList.add("hidden"));
+    if (!user) return;
+
+    loginStatus.textContent = "正在確認管理員權限…";
+    try {
+      const token = await user.getIdTokenResult();
+      if (revision !== authChange) return;
+      if (token.claims.admin !== true) {
+        loginStatus.textContent = "此帳號未獲授權使用後台。請聯絡管理員，或登出後換帳號登入。";
+        return;
+      }
+
+      adminSession = {};
       setupEvents();
+      document.body.classList.add("is-authenticated");
+      adminLayout.classList.remove("is-login");
+      loginPanel.classList.add("hidden");
+      tabs.classList.remove("hidden");
+      qs('[data-panel="dashboard"]').classList.remove("hidden");
+      loginStatus.textContent = "";
       await loadAll();
+    } catch (error) {
+      if (revision !== authChange) return;
+      const message = `後台載入失敗：${errorMessage(error)}`;
+      if (adminSession) setStatus(message);
+      else loginStatus.textContent = message;
     }
   });
 }

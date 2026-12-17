@@ -74,7 +74,18 @@ function ensureJsonLd(id, payload) {
 }
 
 function siteBaseUrl(site = defaults.site) {
-  return String(site.baseUrl || defaults.site.baseUrl || "https://zeronsr2000-ai.github.io/starhao/").replace(/\/?$/, "/");
+  const configured = String(site.baseUrl || "").trim().replace(/\/+$/, "");
+  const previousBaseUrls = [
+    "https://zeronsr2000-ai.github.io/starhao",
+    "https://starhao-8f494.web.app",
+    "https://starhao-8f494.firebaseapp.com",
+    "https://starhaos.com",
+    "http://starhaos.com",
+    "http://www.starhaos.com",
+  ];
+  return configured && !previousBaseUrls.includes(configured)
+    ? configured + "/"
+    : defaults.site.baseUrl;
 }
 
 function pagePath() {
@@ -84,7 +95,11 @@ function pagePath() {
 
 function absoluteUrl(path = "", site = defaults.site) {
   if (/^https?:\/\//.test(String(path))) return path;
-  return new URL(path, siteBaseUrl(site)).href;
+  const url = new URL(path, siteBaseUrl(site));
+  if (url.origin === new URL(defaults.site.baseUrl).origin) {
+    url.pathname = url.pathname.replace(/\.html$/, "");
+  }
+  return url.href;
 }
 
 function setPageSeo(site, overrides = {}) {

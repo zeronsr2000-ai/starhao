@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin.html
 
-Sitemap: https://zeronsr2000-ai.github.io/starhao/sitemap.xml
+Sitemap: https://www.starhaos.com/sitemap.xml

@@ -6,6 +6,20 @@
     return window.firebase && window.firebase.apps !== undefined;
   }
 
+  function clearInquiryCache() {
+    try {
+      const storage = window.localStorage;
+      storage.removeItem(`${CACHE_PREFIX}collection:inquiries`);
+      Object.keys(storage)
+        .filter((key) => key.startsWith(`${CACHE_PREFIX}doc:inquiries:`))
+        .forEach((key) => storage.removeItem(key));
+    } catch (error) {
+      console.warn("Unable to remove legacy inquiry cache:", error);
+    }
+  }
+
+  clearInquiryCache();
+
   function readCache(key, fallback) {
     try {
       const value = window.localStorage.getItem(`${CACHE_PREFIX}${key}`);
@@ -48,10 +62,12 @@
   }
 
   function getCachedDoc(collection, id, fallback) {
+    if (collection === "inquiries") return fallback;
     return readCache(`doc:${collection}:${id}`, fallback);
   }
 
   function getCachedCollection(collection, fallback) {
+    if (collection === "inquiries") return fallback;
     const cached = readCache(`collection:${collection}`, null);
     return Array.isArray(cached) && cached.length ? cached : fallback;
   }
@@ -68,6 +84,11 @@
 
   async function getDoc(collection, id, fallback) {
     const db = getDb();
+    if (collection === "inquiries") {
+      if (!db) throw new Error("Firestore 尚未可用");
+      const snap = await db.collection(collection).doc(id).get({ source: "server" });
+      return snap.exists ? { ...(fallback || {}), id: snap.id, ...snap.data() } : fallback;
+    }
     const cached = getCachedDoc(collection, id, fallback);
     if (!db) return cached;
     try {
@@ -82,15 +103,24 @@
     }
   }
 
+  function collectionRows(snapshot) {
+    return snapshot.docs
+      .map((doc) => ({ id: doc.id, ...doc.data() }))
+      .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  }
+
   async function getCollection(collection, fallback) {
     const db = getDb();
+    if (collection === "inquiries") {
+      if (!db) throw new Error("Firestore 尚未可用");
+      const snap = await db.collection(collection).get({ source: "server" });
+      return collectionRows(snap);
+    }
     const cached = getCachedCollection(collection, fallback);
     if (!db) return cached;
     try {
       const snap = await db.collection(collection).get();
-      const rows = snap.docs
-        .map((doc) => ({ id: doc.id, ...doc.data() }))
-        .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+      const rows = collectionRows(snap);
       writeCache(`collection:${collection}`, rows);
       return rows.length ? rows : fallback;
     } catch (error) {

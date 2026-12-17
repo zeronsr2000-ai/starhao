@@ -88,11 +88,24 @@ firebase deploy --project starhao-8f494
 
 ## Firebase Console 需要啟用
 
-1. Authentication：啟用 Email/Password 登入方式，並建立管理員帳號。
+1. Authentication：啟用 Email/Password 登入方式，並依下方步驟授權管理員。
 2. Firestore Database：建立資料庫，建議選 Production mode，規則會由 `firestore.rules` 部署。
 3. Hosting：已設定專案 `starhao-8f494`。
 
 第一次登入後台後，按「初始化預設內容」，將第一版內容寫入 Firestore。
+
+### 部署前授權既有管理員
+
+在 Firebase Authentication 核對現有管理員的 UID，並使用已授權、指向正確專案的 Firebase Admin SDK 設定自訂宣告。以下的 `auth` 是 Admin SDK 的 Auth 實例，`approvedUid` 是一個已核對的管理員 UID。
+
+```js
+const account = await auth.getUser(approvedUid);
+await auth.setCustomUserClaims(approvedUid, { ...account.customClaims, admin: true });
+```
+
+先授權所有應繼續使用後台的既有帳號，請他們重新登入取得新權杖。再部署 Firestore、Storage 規則與新版後台，驗證管理員操作與未登入詢價。一般 Firebase 帳號的登入狀態本身不會授予管理員權限。移除管理員時，清除該帳號的 `admin` 宣告並撤銷重新整理權杖。已發出的權杖可能在有效期內仍帶有舊宣告。
+
+公開作品、文章與服務的讀取方式沿用既有設定。這次權限調整涵蓋詢價存取、網站內容寫入和圖片檔案寫入。新版前端載入後也會清除同一網址下先前留在瀏覽器的詢價快取。
 
 ### 新增最新消息文章
 
