@@ -59,6 +59,28 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/關於星澔",
+        "destination": "/about",
+        "type": 301
+      },
+      {
+        "source": "/項目流程",
+        "destination": "/services",
+        "type": 301
+      },
+      {
+        "source": "/video",
+        "destination": "/works",
+        "type": 301
+      },
+      {
+        "source": "/contact",
+        "destination": "/quote",
+        "type": 301
+      }
     ]
   }
 }
