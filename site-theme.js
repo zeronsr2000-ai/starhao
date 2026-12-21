@@ -92,10 +92,18 @@
   }
   apply(preference ?? defaultTheme);
 
-  document.addEventListener("DOMContentLoaded", () => {
-    toggle = document.querySelector("[data-theme-toggle]");
-    if (!toggle) return;
+  function mountToggle(container) {
+    toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "theme-toggle";
+    toggle.dataset.themeToggle = "";
+    toggle.innerHTML = `
+      <span class="theme-icon theme-icon-sun" aria-hidden="true">☀&#xFE0E;</span>
+      <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+      <span class="theme-toggle-hint" aria-hidden="true" data-theme-hint></span>
+    `;
     hint = toggle.querySelector("[data-theme-hint]");
+    container.prepend(toggle);
     updateToggle();
     toggle.addEventListener("click", () => {
       preference = root.dataset.siteTheme === "light" ? "dark" : "light";
@@ -106,7 +114,7 @@
       }
       apply(preference);
     });
-  });
+  }
 
   window.addEventListener("storage", (event) => {
     if (event.key !== preferenceKey && event.key !== null) return;
@@ -114,5 +122,5 @@
     apply(preference ?? defaultTheme);
   });
 
-  window.StarhaoSiteTheme = { apply, applyDefault, readableContent };
+  window.StarhaoSiteTheme = { apply, applyDefault, mountToggle, readableContent };
 })();

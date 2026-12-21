@@ -348,20 +348,20 @@ function renderQuickContact(site) {
     })
     .filter((item) => item.href);
 
-  if (!links.length) {
-    const linkList = root?.querySelector("[data-quick-contact-links]");
-    if (linkList) linkList.replaceChildren();
-    else root?.remove();
-    return;
-  }
   if (!root) {
     root = document.createElement("aside");
     root.dataset.quickContact = "";
     root.className = "quick-contact";
-    root.setAttribute("aria-label", "快速聯絡");
+    root.setAttribute("aria-label", "網站配色與快速聯絡");
+    window.StarhaoSiteTheme.mountToggle(root);
+    const linkList = document.createElement("div");
+    linkList.className = "quick-contact-links";
+    linkList.dataset.quickContactLinks = "";
+    root.append(linkList);
     document.body.appendChild(root);
   }
-  const linkList = root.querySelector("[data-quick-contact-links]") || root;
+
+  const linkList = root.querySelector("[data-quick-contact-links]");
   linkList.innerHTML = links
     .map((item) => {
       const label = moneySafe(item.label || "快捷聯絡");
