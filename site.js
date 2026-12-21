@@ -205,6 +205,7 @@ function resolveCategoryCover(category, works) {
 
 function setMeta(site) {
   currentSite = site;
+  window.StarhaoSiteTheme.apply(site.frontTheme);
   setPageSeo(site);
   setSiteJsonLd(site);
   ensureMeta("google-site-verification", site.googleSiteVerification);
@@ -451,7 +452,7 @@ async function renderTurnstileWidget(container, siteKey) {
     if (!turnstileApi?.render) throw new Error("Turnstile API is unavailable");
     turnstileApi.render(target, {
       sitekey: siteKey,
-      theme: "dark",
+      theme: window.StarhaoSiteTheme.normalize(currentSite.frontTheme),
     });
     target.dataset.rendered = "true";
     if (message) message.textContent = "請完成上方 Cloudflare 驗證後再送出。";
@@ -954,6 +955,7 @@ function renderServiceDetail(services, extendedServices, works = []) {
     </section>
     <div class="service-detail-actions"><a class="btn primary" href="quote.html">詢問這項服務</a><a class="btn ghost" href="services.html">回服務項目</a></div>
   `;
+  window.StarhaoSiteTheme.readableContent(root);
 }
 
 function renderServiceAreaPage(pages, about, site) {
@@ -1183,6 +1185,7 @@ function renderArticle(articles) {
   }
   const related = $("template[data-article-related]");
   if (related) $(".article-content", root).append(related.content.cloneNode(true));
+  window.StarhaoSiteTheme.readableContent(root);
 }
 
 function setupNav() {
