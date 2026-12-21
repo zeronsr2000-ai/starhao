@@ -2,7 +2,12 @@
   "use strict";
 
   const cacheKey = "starhorizon-cache:doc:siteContent:site";
+  const preferenceKey = "starhao:visitor-theme";
   const root = document.documentElement;
+  let defaultTheme = "dark";
+  let preference = null;
+  let toggle = null;
+  let hint = null;
 
   function normalize(value) {
     return value === "light" ? "light" : "dark";
@@ -60,14 +65,54 @@
     if (root.dataset.siteTheme === selected) return;
     root.dataset.siteTheme = selected;
     if (document.body) readableContent();
+    updateToggle();
   }
 
-  let cachedTheme;
-  try {
-    cachedTheme = JSON.parse(window.localStorage.getItem(cacheKey))?.frontTheme;
-  } catch {
-    // Storage may be disabled or the cached document may be invalid.
+  function applyDefault(value) {
+    defaultTheme = normalize(value);
+    apply(preference ?? defaultTheme);
   }
-  apply(cachedTheme);
-  window.StarhaoSiteTheme = { apply, normalize, readableContent };
+
+  function readPreference(value) {
+    return value === "light" || value === "dark" ? value : null;
+  }
+
+  function updateToggle() {
+    if (!toggle) return;
+    const next = root.dataset.siteTheme === "light" ? "切換深色" : "切換白底";
+    toggle.setAttribute("aria-label", next);
+    if (hint) hint.textContent = next;
+  }
+
+  try {
+    preference = readPreference(window.localStorage.getItem(preferenceKey));
+    defaultTheme = normalize(JSON.parse(window.localStorage.getItem(cacheKey))?.frontTheme);
+  } catch {
+    // The switch still works in the current page if storage is unavailable.
+  }
+  apply(preference ?? defaultTheme);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    toggle = document.querySelector("[data-theme-toggle]");
+    if (!toggle) return;
+    hint = toggle.querySelector("[data-theme-hint]");
+    updateToggle();
+    toggle.addEventListener("click", () => {
+      preference = root.dataset.siteTheme === "light" ? "dark" : "light";
+      try {
+        window.localStorage.setItem(preferenceKey, preference);
+      } catch {
+        // Keep the switch usable without persistent browser storage.
+      }
+      apply(preference);
+    });
+  });
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== preferenceKey && event.key !== null) return;
+    preference = readPreference(event.newValue);
+    apply(preference ?? defaultTheme);
+  });
+
+  window.StarhaoSiteTheme = { apply, applyDefault, readableContent };
 })();

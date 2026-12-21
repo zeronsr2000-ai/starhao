@@ -205,7 +205,7 @@ function resolveCategoryCover(category, works) {
 
 function setMeta(site) {
   currentSite = site;
-  window.StarhaoSiteTheme.apply(site.frontTheme);
+  window.StarhaoSiteTheme.applyDefault(site.frontTheme);
   setPageSeo(site);
   setSiteJsonLd(site);
   ensureMeta("google-site-verification", site.googleSiteVerification);
@@ -349,7 +349,9 @@ function renderQuickContact(site) {
     .filter((item) => item.href);
 
   if (!links.length) {
-    if (root) root.remove();
+    const linkList = root?.querySelector("[data-quick-contact-links]");
+    if (linkList) linkList.replaceChildren();
+    else root?.remove();
     return;
   }
   if (!root) {
@@ -359,7 +361,8 @@ function renderQuickContact(site) {
     root.setAttribute("aria-label", "快速聯絡");
     document.body.appendChild(root);
   }
-  root.innerHTML = links
+  const linkList = root.querySelector("[data-quick-contact-links]") || root;
+  linkList.innerHTML = links
     .map((item) => {
       const label = moneySafe(item.label || "快捷聯絡");
       const icon = item.iconUrl
@@ -452,7 +455,7 @@ async function renderTurnstileWidget(container, siteKey) {
     if (!turnstileApi?.render) throw new Error("Turnstile API is unavailable");
     turnstileApi.render(target, {
       sitekey: siteKey,
-      theme: window.StarhaoSiteTheme.normalize(currentSite.frontTheme),
+      theme: document.documentElement.dataset.siteTheme || "dark",
     });
     target.dataset.rendered = "true";
     if (message) message.textContent = "請完成上方 Cloudflare 驗證後再送出。";
