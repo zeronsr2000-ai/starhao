@@ -116,6 +116,16 @@
               <label>英文名稱<input name="englishName" /></label>
             </div>
             <label>品牌標語<input name="tagline" /></label>
+            <div class="field-group">
+              <h3>前台外觀</h3>
+              <label>前台配色
+                <select name="frontTheme">
+                  <option value="dark">深色</option>
+                  <option value="light">白底</option>
+                </select>
+              </label>
+              <p class="field-hint">儲存網站設定後，所有前台頁面會套用選定配色。</p>
+            </div>
             <div class="field-group"><h3>導覽列與 Logo</h3><p>對應每一頁最上方的選單。</p>
               <div class="grid-2"><label>Logo 圓圈字樣<input name="logoLetter" /></label><label>右上按鈕文字<input name="topCtaText" /></label></div>
               <label>品牌 Logo 圖片網址<input name="logoImageUrl" /></label>
@@ -481,11 +491,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-storage-compat.js"></script>
     <script src="firebase-config.js"></script>
-    <script src="data.js?v=20261217-1"></script>
+    <script src="data.js?v=20261224-1"></script>
     <script src="firebase-client.js?v=20261217-2"></script>
     <script src="suneditor.min.js"></script>
     <script src="purify.min.js"></script>
     <script src="service-article.js?v=20260910-3"></script>
-    <script src="admin.js?v=20261217-2"></script>
+    <script src="admin.js?v=20261224-1"></script>
   </body>
 </html>

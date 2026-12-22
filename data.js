@@ -1,5 +1,6 @@
 window.STARHORIZON_DEFAULTS = {
   site: {
+    frontTheme: "dark",
     brandName: "星澔文創",
     englishName: "STARHORIZON CREATIVE",
     tagline: "影音製作工作室",

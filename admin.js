@@ -245,6 +245,7 @@ function workSelectOptions(current = "") {
 function renderForms() {
   fillForm(qs('[data-form="site"]'), {
     ...state.site,
+    frontTheme: state.site.frontTheme === "light" ? "light" : "dark",
     navItems: JSON.stringify(normalizeNavItems(state.site), null, 2),
     quickLinks: JSON.stringify(normalizeQuickLinks(state.site), null, 2),
   });
@@ -481,6 +482,7 @@ function parseSitePayload(form, data) {
   return {
     ...data,
     ...legacy,
+    frontTheme: data.frontTheme === "light" ? "light" : "dark",
     navItems,
     quickLinks,
   };

@@ -205,6 +205,7 @@ function resolveCategoryCover(category, works) {
 
 function setMeta(site) {
   currentSite = site;
+  window.StarhaoSiteTheme.applyDefault(site.frontTheme);
   setPageSeo(site);
   setSiteJsonLd(site);
   ensureMeta("google-site-verification", site.googleSiteVerification);
@@ -347,18 +348,21 @@ function renderQuickContact(site) {
     })
     .filter((item) => item.href);
 
-  if (!links.length) {
-    if (root) root.remove();
-    return;
-  }
   if (!root) {
     root = document.createElement("aside");
     root.dataset.quickContact = "";
     root.className = "quick-contact";
-    root.setAttribute("aria-label", "快速聯絡");
+    root.setAttribute("aria-label", "網站配色與快速聯絡");
+    window.StarhaoSiteTheme.mountToggle(root);
+    const linkList = document.createElement("div");
+    linkList.className = "quick-contact-links";
+    linkList.dataset.quickContactLinks = "";
+    root.append(linkList);
     document.body.appendChild(root);
   }
-  root.innerHTML = links
+
+  const linkList = root.querySelector("[data-quick-contact-links]");
+  linkList.innerHTML = links
     .map((item) => {
       const label = moneySafe(item.label || "快捷聯絡");
       const icon = item.iconUrl
@@ -451,7 +455,7 @@ async function renderTurnstileWidget(container, siteKey) {
     if (!turnstileApi?.render) throw new Error("Turnstile API is unavailable");
     turnstileApi.render(target, {
       sitekey: siteKey,
-      theme: "dark",
+      theme: document.documentElement.dataset.siteTheme || "dark",
     });
     target.dataset.rendered = "true";
     if (message) message.textContent = "請完成上方 Cloudflare 驗證後再送出。";
@@ -954,6 +958,7 @@ function renderServiceDetail(services, extendedServices, works = []) {
     </section>
     <div class="service-detail-actions"><a class="btn primary" href="quote.html">詢問這項服務</a><a class="btn ghost" href="services.html">回服務項目</a></div>
   `;
+  window.StarhaoSiteTheme.readableContent(root);
 }
 
 function renderServiceAreaPage(pages, about, site) {
@@ -1183,6 +1188,7 @@ function renderArticle(articles) {
   }
   const related = $("template[data-article-related]");
   if (related) $(".article-content", root).append(related.content.cloneNode(true));
+  window.StarhaoSiteTheme.readableContent(root);
 }
 
 function setupNav() {
